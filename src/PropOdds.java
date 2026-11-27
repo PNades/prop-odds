@@ -4,6 +4,7 @@ public class PropOdds {
 		"Usage: java -cp src PropOdds <	<winRate> <avgWin> <avgLoss> <tradesPerDay> <profitTarget> <drawdown>\n"
 		+ "Example: java -cp src PropOdds 0.45 300 200 3 3000 2000";
 
+	// print example command if user puts in the wrong number of arguments or none
 	public static void main(String[] args) {
 		if (args.length != 6) {
 			System.out.println(CORRECTION);
@@ -16,7 +17,8 @@ public class PropOdds {
 		int tradesPerDay;
 		double profitTarget;
 		double drawdown;
-	
+		
+		// assign values to variables and make sure they are all ints, doubles
 		try {
 			winRate = Double.parseDouble(args[0]);
 			avgWin = Double.parseDouble(args[1]);
@@ -42,6 +44,7 @@ public class PropOdds {
 		Random rng = new Random();
 		double dayPnl = 0;
 
+		// randomly assign wins and losses weighted by the winrate, print individual trade results and add to the pnl
 		for (int trade = 1; trade <= tradesPerDay; trade++) {
 			if (rng.nextDouble() < winRate) {
 				dayPnl += avgWin;
