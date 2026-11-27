@@ -1,3 +1,4 @@
+import java.util.Random;
 public class PropOdds {
 	private static final String CORRECTION = 
 		"Usage: java -cp src PropOdds <	<winRate> <avgWin> <avgLoss> <tradesPerDay> <profitTarget> <drawdown>\n"
@@ -38,11 +39,19 @@ public class PropOdds {
             return;
         }
 		
-		System.out.println("Win rate:       " + winRate);
-        System.out.println("Average win:    $" + avgWin);
-        System.out.println("Average loss:   $" + avgLoss);
-        System.out.println("Trades per day: " + tradesPerDay);
-        System.out.println("Profit target:  $" + profitTarget);
-        System.out.println("Drawdown:       $" + drawdown);
+		Random rng = new Random();
+		double dayPnl = 0;
+
+		for (int trade = 1; trade <= tradesPerDay; trade++) {
+			if (rng.nextDouble() < winRate) {
+				dayPnl += avgWin;
+				System.out.println("Trade " + trade + ": WIN +$" + avgWin);
+			} else {
+				dayPnl -= avgLoss;
+				System.out.println("Trade " + trade + ": LOSS -$" + avgLoss);
+			}
+		}
+
+		System.out.println("Day P&L: $" + dayPnl);
 	}
 }
