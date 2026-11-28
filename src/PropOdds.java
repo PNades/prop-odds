@@ -2,6 +2,7 @@ import java.util.Random;
 
 public class PropOdds {
 	private static final int MAX_DAYS = 30;
+	private static final int RUNS = 10000;
 	private static final String CORRECTION = 
 		"Usage: java -cp src PropOdds <	<winRate> <avgWin> <avgLoss> <tradesPerDay> <profitTarget> <drawdown>\n"
 		+ "Example: java -cp src PropOdds 0.45 300 200 3 3000 2000";
@@ -44,44 +45,62 @@ public class PropOdds {
         }
 		
 		Random rng = new Random();
-		double balance = 0;
-		double peak = 0;
-		double floor = -drawdown;
-		String outcome = "TIMED OUT";
-		boolean finished = false;
-		int day = 0;
+		int passes = 0;
+		int fails = 0;
+		int timeouts = 0;
 
-		// trade until the account passes, fails, or times out
-		while (!finished && day < MAX_DAYS) {
-			day++;
+		// reset values between each run and count how run each ends
+		for (int run = 0;  run < RUNS; run++) {
+			double balance = 0;
+			double peak = 0;
+			double floor = -drawdown;
+			String outcome = "TIMED OUT";
+			boolean finished = false;
+			int day = 0;
+		
 
-			// randomly assign wins and losses weighted by the winrate, and stop
-			// and stop trading if the account passes, fails
-			for (int trade = 1; trade <= tradesPerDay && !finished; trade++) {
-				if (rng.nextDouble() < winRate) {
-					balance += avgWin;
-				} else {
-					balance -= avgLoss;
+			// trade until the account passes, fails, or times out
+			while (!finished && day < MAX_DAYS) {
+				day++;
+
+				// randomly assign wins and losses weighted by the winrate, and stop
+				// and stop trading if the account passes, fails
+				for (int trade = 1; trade <= tradesPerDay && !finished; trade++) {
+					if (rng.nextDouble() < winRate) {
+						balance += avgWin;
+					} else {
+						balance -= avgLoss;
+					}
+
+					if (balance >= profitTarget) {
+						outcome = "PASSED";
+						finished = true;
+					} else if (balance <= floor) {
+						outcome = "FAILED";
+						finished = true;
+					}
 				}
 
-				if (balance >= profitTarget) {
-					outcome = "PASSED";
-					finished = true;
-				} else if (balance <= floor) {
-					outcome = "FAILED";
-					finished = true;
+				// trailing drawdown: move the floor up after a new high EOD balance
+				if (balance > peak) {
+					peak = balance;
+					floor = peak - drawdown;
 				}
 			}
 
-			// trailing drawdown: move the floor up after a new high EOD balance
-			if (balance > peak) {
-				peak = balance;
-				floor = peak - drawdown;
+			if (outcome.equals("PASSED")) {
+				passes++;
+			} else if (outcome.equals("FAILED")) {
+				fails++;
+			} else {
+				timeouts++;
 			}
-
-			System.out.println("Day " + day + ": balance $" + balance + ", floor $" + floor);
 		}
 
-		System.out.println(outcome + " on day " + day);
+		// print % pass, fail, timeout, as well as simulated runs.
+		System.out.println("Simulated " + RUNS + " evaluations");
+		System.out.println("Passed:    " + (passes * 100.0 / RUNS) + "%");
+		System.out.println("Failed:    " + (fails * 100.0 / RUNS) + "%");
+		System.out.println("Timed out: " + (timeouts * 100.0 / RUNS) + "%");
 	}
 }
