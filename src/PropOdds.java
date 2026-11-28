@@ -48,6 +48,7 @@ public class PropOdds {
 		int passes = 0;
 		int fails = 0;
 		int timeouts = 0;
+		int[] passesOnDay = new int[MAX_DAYS + 1];
 
 		// reset values between each run and count how run each ends
 		for (int run = 0;  run < RUNS; run++) {
@@ -90,17 +91,38 @@ public class PropOdds {
 
 			if (outcome.equals("PASSED")) {
 				passes++;
+				passesOnDay[day]++;
 			} else if (outcome.equals("FAILED")) {
 				fails++;
 			} else {
 				timeouts++;
 			}
 		}
+		
+		// go through the days in order and add passes until half are counted
+		String median = "";
+		if (passes > 0) {
+			int counted = 0;
+			for (int i = 1; i <= MAX_DAYS; i++) {
+				counted += passesOnDay[i];
+				if (counted * 2 >= passes) {
+					median = i + " days";
+					break;
+				}
+			}
+		}
 
-		// print % pass, fail, timeout, as well as simulated runs.
-		System.out.println("Simulated " + RUNS + " evaluations");
-		System.out.println("Passed:    " + (passes * 100.0 / RUNS) + "%");
-		System.out.println("Failed:    " + (fails * 100.0 / RUNS) + "%");
-		System.out.println("Timed out: " + (timeouts * 100.0 / RUNS) + "%");
+		// print the inputs and results as a table
+		System.out.printf("Win rate %.0f%% | Avg win $%,.0f | Avg loss $%,.0f | %d trades/day%n",
+			winRate * 100, avgWin, avgLoss, tradesPerDay);
+		System.out.printf("Target $%,.0f | Drawdown $%,.0f | %d-day limit%n",
+			profitTarget, drawdown, MAX_DAYS);
+		System.out.printf("Simulated %,d evaluations%n", RUNS);
+		System.out.println("------------------------------");
+		System.out.printf("%-20s%9.1f%%%n", "Passed", passes * 100.0 / RUNS);
+		System.out.printf("%-20s%9.1f%%%n", "Failed", fails * 100.0 / RUNS);
+		System.out.printf("%-20s%9.1f%%%n", "Timed out", timeouts * 100.0 / RUNS);
+		System.out.println("------------------------------");
+		System.out.printf("%-20s%10s%n", "Median days to pass", median);
 	}
 }
