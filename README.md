@@ -25,6 +25,47 @@ Matrix: [Eisenhower_Matrix.pdf](Eisenhower_Matrix.pdf)
 - **Libraries:** Java standard library only (`Random`, `Arrays`)
 - **Data:** none stored. The inputs come from the command line, and results print to the terminal
 
+## Setup
+ 
+```bash
+git clone https://github.com/PNades/prop-odds
+cd prop-odds
+javac src/PropOdds.java
+```
+  
+## Usage
+ 
+```bash
+java -cp src PropOdds <winRate> <avgWin> <avgLoss> <tradesPerDay> <profitTarget> <drawdown> [seed]
+```
+
+| Argument | Meaning | Example |
+|---|---|---|
+| `winRate` | Fraction of trades that win (0 to 1) | `0.45` |
+| `avgWin` | Average dollars made on a winning trade | `300` |
+| `avgLoss` | Average dollars lost on a losing trade (positive number) | `200` |
+| `tradesPerDay` | Trades taken per day | `3` |
+| `profitTarget` | Profit needed to pass the evaluation | `3000` |
+| `drawdown` | Trailing drawdown measured from the highest end-of-day balance | `2000` |
+| `seed` | Optional. Repeats the exact same results every run | `42` |
+ 
+Example (with seed `42`, you get exactly this output):
+ 
+```
+$ java -cp src PropOdds 0.45 300 200 3 3000 2000 42
+Win rate 45% | Avg win $300 | Avg loss $200 | 3 trades/day
+Target $3,000 | Drawdown $2,000 | 30-day limit
+Simulated 10,000 evaluations (seed 42)
+------------------------------
+Passed                   48.3%
+Failed                   30.4%
+Timed out                21.3%
+------------------------------
+Median days to pass    17 days
+```
+ 
+Without a seed, results vary slightly from run to run.
+
 ## Future Plans
 
 - [ ] Daily loss limit and consistency rules

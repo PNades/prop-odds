@@ -4,12 +4,13 @@ public class PropOdds {
 	private static final int MAX_DAYS = 30;
 	private static final int RUNS = 10000;
 	private static final String CORRECTION = 
-		"Usage: java -cp src PropOdds <	<winRate> <avgWin> <avgLoss> <tradesPerDay> <profitTarget> <drawdown>\n"
-		+ "Example: java -cp src PropOdds 0.45 300 200 3 3000 2000";
+		"Usage: java -cp src PropOdds <winRate> <avgWin> <avgLoss> <tradesPerDay> <profitTarget> <drawdown> [seed]\n"
+		+ "Example: java -cp src PropOdds 0.45 300 200 3 3000 2000 42";
 
 	// print example command if user puts in the wrong number of arguments or none
 	public static void main(String[] args) {
-		if (args.length != 6) {
+		// need the 6 required arguments plus optional 7th for the seed
+		if (args.length != 6 && args.length != 7) {
 			System.out.println(CORRECTION);
 			return;
 		}
@@ -20,6 +21,8 @@ public class PropOdds {
 		int tradesPerDay;
 		double profitTarget;
 		double drawdown;
+		int seed = 0;
+		boolean useSeed = false;
 		
 		// assign values to variables and make sure they are all ints, doubles
 		try {
@@ -29,8 +32,14 @@ public class PropOdds {
 			tradesPerDay = Integer.parseInt(args[3]);
 			profitTarget = Double.parseDouble(args[4]);
 			drawdown = Double.parseDouble(args[5]);
+
+			// optional 7th argument (random seed)
+			if (args.length == 7) {
+				seed = Integer.parseInt(args[6]);
+				useSeed = true;
+			}
 		} catch (NumberFormatException e) {
-			System.out.println("Error: every argument must be a number (tradesPerDay must be a whole number).");
+			System.out.println("Error: every argument must be a number (tradesPerDay and seed must be whole numbers).");
 			System.out.println(CORRECTION);
 			return;
 		}
@@ -44,7 +53,13 @@ public class PropOdds {
             return;
         }
 		
-		Random rng = new Random();
+		// seed makes the random sequence repeat exactly, so the same command gives the same results
+		Random rng;
+		if (useSeed) {
+			rng = new Random(seed);
+		} else {
+			rng = new Random();
+		}
 		int passes = 0;
 		int fails = 0;
 		int timeouts = 0;
@@ -82,7 +97,7 @@ public class PropOdds {
 					}
 				}
 
-				// trailing drawdown: move the floor up after a new high EOD balance
+				// drawdown floor moves up after a new high EOD balance
 				if (balance > peak) {
 					peak = balance;
 					floor = peak - drawdown;
@@ -100,7 +115,7 @@ public class PropOdds {
 		}
 		
 		// go through the days in order and add passes until half are counted
-		String median = "";
+		String median = "N/A";
 		if (passes > 0) {
 			int counted = 0;
 			for (int i = 1; i <= MAX_DAYS; i++) {
@@ -117,7 +132,11 @@ public class PropOdds {
 			winRate * 100, avgWin, avgLoss, tradesPerDay);
 		System.out.printf("Target $%,.0f | Drawdown $%,.0f | %d-day limit%n",
 			profitTarget, drawdown, MAX_DAYS);
-		System.out.printf("Simulated %,d evaluations%n", RUNS);
+		if (useSeed) {
+			System.out.printf("Simulated %,d evaluations (seed %d)%n", RUNS, seed);
+		} else {
+			System.out.printf("Simulated %,d evaluations%n", RUNS);
+		}
 		System.out.println("------------------------------");
 		System.out.printf("%-20s%9.1f%%%n", "Passed", passes * 100.0 / RUNS);
 		System.out.printf("%-20s%9.1f%%%n", "Failed", fails * 100.0 / RUNS);
