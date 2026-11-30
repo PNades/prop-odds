@@ -121,6 +121,10 @@ Median days to pass    16 days
 - [ ] Presets for common account types
 - [ ] Save results to CSV
 
+## Demo
+
+[Video Walkthrough](https://drive.google.com/file/d/1JaoRtushDa_RAiCBduFt99xzml0Sj9Pq/view?usp=sharing)
+
 ## Author
 
 Prem Nadesan ([@PNades](https://github.com/PNades))
