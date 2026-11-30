@@ -66,11 +66,43 @@ Median days to pass    17 days
  
 Without a seed, results vary slightly from run to run.
 
+### Using a trade log
+ 
+Instead of typing your stats, you can point PropOdds at a CSV of your past trades. It calculates the win rate, average win, average loss and trades per day for you:
+ 
+```bash
+java -cp src PropOdds <tradeLog.csv> <profitTarget> <drawdown> [seed]
+```
+ 
+The file needs a header row, then one completed trade per row, in date order, with no blank lines. The layout is the same as Tradovate's Performance report.
+ 
+```
+date,symbol,side,qty,entryPrice,exitPrice,pnl
+2026-11-02,NQZ6,Short,1,21498.00,21509.25,-225.00
+2026-11-03,NQZ6,Short,1,21372.50,21358.75,275.00
+```
+ 
+Only `date` (to count trading days) and `pnl` are used in the calculation. Trades with a P&L of 0 are skipped. The repo includes [sample_trades.csv](sample_trades.csv), with 45 NQ trades:
+ 
+```
+$ java -cp src PropOdds sample_trades.csv 3000 2000 42
+Read 45 trades over 15 days from sample_trades.csv
+Win rate 49% | Avg win $305 | Avg loss $209 | 3 trades/day
+Target $3,000 | Drawdown $2,000 | 30-day limit
+Simulated 10,000 evaluations (seed 42)
+------------------------------
+Passed                   70.0%
+Failed                   16.5%
+Timed out                13.5%
+------------------------------
+Median days to pass    16 days
+```
+
 ## Future Plans
 
 - [ ] Daily loss limit and consistency rules
 - [ ] Presets for common account types
-- [ ] Read stats from a trade log CSV
+- [x] Read stats from a trade log CSV
 - [ ] Save results to CSV
 
 ## Author

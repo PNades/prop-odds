@@ -1,3 +1,6 @@
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
 import java.util.Random;
 
 public class PropOdds {
@@ -5,12 +8,20 @@ public class PropOdds {
 	private static final int RUNS = 10000;
 	private static final String CORRECTION = 
 		"Usage: java -cp src PropOdds <winRate> <avgWin> <avgLoss> <tradesPerDay> <profitTarget> <drawdown> [seed]\n"
-		+ "Example: java -cp src PropOdds 0.45 300 200 3 3000 2000 42";
+		+ "   or: java -cp src PropOdds <tradeLog.csv> <profitTarget> <drawdown> [seed]\n"
+		+ "Example: java -cp src PropOdds 0.45 300 200 3 3000 2000 42\n"
+		+ "Example: java -cp src PropOdds sample_trades.csv 3000 2000 42";
 
 	// print example command if user puts in the wrong number of arguments or none
 	public static void main(String[] args) {
-		// need the 6 required arguments plus optional 7th for the seed
-		if (args.length != 6 && args.length != 7) {
+		// a trade log replaces the first 4 arguments, so it needs 3 required arguments instead of 6
+		int required = 6;
+		if (args.length > 0 && args[0].endsWith(".csv")) {
+			required = 3;
+		}
+
+		// need the required arguments plus an optional seed at the end
+		if (args.length != required && args.length != required + 1) {
 			System.out.println(CORRECTION);
 			return;
 		}
@@ -26,16 +37,28 @@ public class PropOdds {
 		
 		// assign values to variables and make sure they are all ints, doubles
 		try {
-			winRate = Double.parseDouble(args[0]);
-			avgWin = Double.parseDouble(args[1]);
-			avgLoss = Double.parseDouble(args[2]);
-			tradesPerDay = Integer.parseInt(args[3]);
-			profitTarget = Double.parseDouble(args[4]);
-			drawdown = Double.parseDouble(args[5]);
+			if (required == 3) {
+				// get win rate, average win, average loss and trades per day from the trade log
+				double[] stats = readTradeLog(args[0]);
+				if (stats == null) {
+					return;
+				}
+				winRate = stats[0];
+				avgWin = stats[1];
+				avgLoss = stats[2];
+				tradesPerDay = (int) stats[3];
+			} else {
+				winRate = Double.parseDouble(args[0]);
+				avgWin = Double.parseDouble(args[1]);
+				avgLoss = Double.parseDouble(args[2]);
+				tradesPerDay = Integer.parseInt(args[3]);
+			}
+			profitTarget = Double.parseDouble(args[required - 2]);
+			drawdown = Double.parseDouble(args[required - 1]);
 
-			// optional 7th argument (random seed)
-			if (args.length == 7) {
-				seed = Integer.parseInt(args[6]);
+			// optional last argument (random seed)
+			if (args.length == required + 1) {
+				seed = Integer.parseInt(args[required]);
 				useSeed = true;
 			}
 		} catch (NumberFormatException e) {
@@ -143,5 +166,67 @@ public class PropOdds {
 		System.out.printf("%-20s%9.1f%%%n", "Timed out", timeouts * 100.0 / RUNS);
 		System.out.println("------------------------------");
 		System.out.printf("%-20s%10s%n", "Median days to pass", median);
+	}
+
+	// reads a trade log CSV with one trade per row
+	// date,symbol,side,qty,entryPrice,exitPrice,pnl
+	// returns {winRate, avgWin, avgLoss, tradesPerDay} or null if the file can't be used
+	private static double[] readTradeLog(String fileName) {
+		int wins = 0;
+		int losses = 0;
+		double totalWon = 0;
+		double totalLost = 0;
+		int days = 0;
+		String lastDate = "";
+		int lineNumber = 1;
+
+		try (BufferedReader reader = new BufferedReader(new FileReader(fileName))) {
+			reader.readLine();
+			String line;
+			while ((line = reader.readLine()) != null) {
+				lineNumber++;
+				String[] columns = line.split(",");
+				if (columns.length != 7) {
+					System.out.println("Error: line " + lineNumber + " of " + fileName + " should have 7 columns.");
+					return null;
+				}
+
+				// trades are in date order so new date means a new trading day
+				String date = columns[0];
+				if (!date.equals(lastDate)) {
+					days++;
+					lastDate = date;
+				}
+
+				// pnl is the last column, positive is a win, negative is a loss, 0 is skipped
+				double pnl = Double.parseDouble(columns[6]);
+				if (pnl > 0) {
+					wins++;
+					totalWon += pnl;
+				} else if (pnl < 0) {
+					losses++;
+					totalLost -= pnl;
+				}
+			}
+		} catch (IOException e) {
+			System.out.println("Error: couldn't read " + fileName);
+			return null;
+		} catch (NumberFormatException e) {
+			System.out.println("Error: pnl on line " + lineNumber + " of " + fileName + " isn't a number.");
+			return null;
+		}
+
+		if (wins == 0 || losses == 0) {
+			System.out.println("Error: the trade log needs at least one winning and one losing trade.");
+			return null;
+		}
+
+		int trades = wins + losses;
+		System.out.printf("Read %d trades over %d days from %s%n", trades, days, fileName);
+		double winRate = (double) wins / trades;
+		double avgWin = totalWon / wins;
+		double avgLoss = totalLost / losses;
+		double tradesPerDay = Math.max(1, Math.round((double) trades / days));
+		return new double[] {winRate, avgWin, avgLoss, tradesPerDay};
 	}
 }
