@@ -6,13 +6,15 @@ Monte Carlo simulator that estimates your odds of passing a prop-firm trading ev
 
 I trade futures on prop-firm evaluation accounts, where you have to reach a profit target before hitting a trailing drawdown. Your chances of successfully passing an evaluation depends on your average win, average loss, w/l % and the account's rules, and that is difficult to calculate in a real-world probabilistic way. I want to know my actual odds before paying for an evaluation.
 
-## MVP Scope
 
-- Read win rate, average win, average loss, trades per day, profit target and drawdown from the command line
-- Simulate trading paths trade by trade with random wins and losses
-- Stop each path at the profit target (pass), the end-of-day trailing drawdown (failed) or 30 days (timeout)
-- Run 10,000 paths and print pass%, fail%, timeout% and median days to pass
-
+## How It Works
+ 
+PropOdds runs 10,000 simulated evaluations and counts how they end:
+ 
+- **Inputs:** win rate, average win, average loss and trades per day (typed in, or pulled from a CSV trade log), plus the account's profit target and trailing drawdown.
+- **Each trade** wins or loses at random, weighted by your win rate.
+- **Each evaluation** ends when the balance reaches the profit target (passed), hits the drawdown floor (failed), or 30 trading days go by (timed out). The floor trails to your highest end-of-day balance.
+- **Results:** the percentage of evaluations that passed, failed and timed out, plus the median number of days it took to pass. An optional seed makes a run repeatable (good for comparing the results of different stats).
 
 ![System diagram](System_Diagram.png)
 
@@ -22,15 +24,22 @@ Matrix: [Eisenhower_Matrix.pdf](Eisenhower_Matrix.pdf)
 ## Tech Stack
 
 - **Language:** Java
-- **Libraries:** Java standard library only (`Random`, `Arrays`)
-- **Data:** none stored. The inputs come from the command line, and results print to the terminal
+- **Libraries:** Java standard library only (`java.util.Random` for the simulation, `BufferedReader` and `FileReader` for reading trade logs)
+- **External tools:** none needed to run. Git to clone the repo.
+- **Data storage:** nothing is saved. Inputs come from the command line or a CSV trade log (`sample_trades.csv` is included), and results print to the terminal.
 
 ## Setup
- 
+
+1. **Install a JDK (17 or newer)** if you don't already have one.
+2. **Clone the repo and compile:**
 ```bash
 git clone https://github.com/PNades/prop-odds
 cd prop-odds
 javac src/PropOdds.java
+```
+3. **Run it** from the `prop-odds` folder:
+```bash
+java -cp src PropOdds 0.45 300 200 3 3000 2000 42
 ```
   
 ## Usage
@@ -64,7 +73,7 @@ Timed out                21.3%
 Median days to pass    17 days
 ```
  
-Without a seed, results vary slightly from run to run.
+Without a seed, results vary slightly between runs.
 
 ### Using a trade log
  
@@ -98,13 +107,20 @@ Timed out                13.5%
 Median days to pass    16 days
 ```
 
-## Future Plans
-
+## Roadmap
+ 
+- [x] Set up the repo, README, Eisenhower Matrix and system diagram
+- [x] Parse and validate the 6 command-line arguments
+- [x] Simulate one day of trades
+- [x] Simulate a full evaluation with a profit target and end-of-day trailing drawdown
+- [x] Run 10,000 evaluations and report pass, fail and timeout percentages
+- [x] Calculate the median days to pass and format the results table
+- [x] Add an optional seed and README usage examples
+- [x] Read stats from a CSV trade log *(Schedule feature)*
 - [ ] Daily loss limit and consistency rules
 - [ ] Presets for common account types
-- [x] Read stats from a trade log CSV
 - [ ] Save results to CSV
 
 ## Author
 
-Prem Nadesan
+Prem Nadesan ([@PNades](https://github.com/PNades))
